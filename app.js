@@ -1,5 +1,7 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
+import { assert } from 'superstruct';
+import { CreateProduct, CreateUser, PatchProduct, PatchUser } from './structs.js';
 
 const app = express();
 app.use(express.json());
@@ -8,9 +10,16 @@ const prisma = new PrismaClient();
 
 // users
 app.post('/users', async (req, res) => {
-  const data = req.body;
+  assert(req.body, CreateUser);
+  const { userPreference, ...userFields } = req.body;
   const user = await prisma.user.create({
-    data,
+    data: {
+      ...userFields,
+      userPreference: {
+        create: userPreference,
+      },
+    },
+    include: { userPreference: true },
   });
   res.status(201).send(user);
 });
@@ -39,8 +48,10 @@ app.get('/users', async (req, res) => {
 app.get('/users/:id', async (req, res) => {
   const id = req.params.id;
   const user = await prisma.user.findUnique({
+    include: { userPreference: true },
     where: { id },
   });
+  user.userPreference;
   if (user) {
     res.send(user);
   } else {
@@ -51,6 +62,11 @@ app.get('/users/:id', async (req, res) => {
 app.patch('/users/:id', async (req, res) => {
   const { id } = req.params;
   const data = req.body;
+  try {
+    assert(data, PatchUser);
+  } catch (e) {
+    return res.status(400).send({ message: e.message });
+  }
   const user = await prisma.user.update({
     where: { id },
     data,
@@ -98,6 +114,7 @@ app.get('/products', async (req, res) => {
 
 app.post('/products', async (req, res) => {
   const data = req.body;
+  assert(data, CreateProduct);
   const product = await prisma.product.create({
     data,
   });
@@ -115,6 +132,7 @@ app.get('/products/:id', async (req, res) => {
 app.patch('/products/:id', async (req, res) => {
   const { id } = req.params;
   const data = req.body;
+  assert(data, PatchProduct);
   const product = await prisma.product.update({
     where: { id },
     data,
