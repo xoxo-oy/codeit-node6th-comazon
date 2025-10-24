@@ -23,6 +23,7 @@ model User {
   updatedAt      DateTime        @updatedAt
   orders         Order[]
   userPreference UserPreference?
+  savedItems     Product[]
 }
 
 model UserPreference {
@@ -44,6 +45,7 @@ model Product {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   orderItem   OrderItem[]
+  savedUsers  User[]
 }
 
 model Order {
